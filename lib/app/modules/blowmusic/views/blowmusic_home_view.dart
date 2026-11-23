@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:grand_public_v2/app/components/live_fullscreen_page.dart';
 import 'package:get/get.dart';
 import 'package:video_player/video_player.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import 'package:grand_public_v2/app/components/empty_state_widget.dart';
 import 'package:grand_public_v2/app/components/vinyl_disc.dart';
@@ -869,7 +870,7 @@ class _RecentTile extends StatelessWidget {
 }
 
 // -----------------------------------------------------------------------------
-// TAB 2: LIVE (Gestion Streaming Audio & Vidéo OBS/HLS)
+// TAB 2: LIVE (Gestion Streaming Audio & Vidéo OBS/HLS + YouTube)
 // -----------------------------------------------------------------------------
 class _LiveTab extends StatelessWidget {
   final Color accent;
@@ -905,6 +906,7 @@ class _LiveTab extends StatelessWidget {
       final playing = isThis && ctrl.isPlaying.value;
       final showVideo =
           isThis && v != null && v.value.isInitialized && ctrl.isVideo.value;
+      final ytId = _ytIdOf(live);
 
       return RefreshIndicator(
         onRefresh: ctrl.refreshLive,
@@ -913,18 +915,20 @@ class _LiveTab extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              // ── Scène : vidéo ou visuel audio animé ──────────────────────────
+              // ── Scène : YouTube, vidéo ou visuel audio animé ─────────────────
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 350),
-                child: showVideo
-                    ? _VideoStage(key: const ValueKey('v'), ctrl: ctrl, v: v)
-                    : _AudioStage(
-                        key: ValueKey('a${live['id']}'),
-                        accent: accent,
-                        playing: playing,
-                        radio: isRadio,
-                        audio: isAudio,
-                      ),
+                child: ytId != null
+                    ? _YoutubeStage(key: ValueKey('yt$ytId'), videoId: ytId)
+                    : showVideo
+                        ? _VideoStage(key: const ValueKey('v'), ctrl: ctrl, v: v)
+                        : _AudioStage(
+                            key: ValueKey('a${live['id']}'),
+                            accent: accent,
+                            playing: playing,
+                            radio: isRadio,
+                            audio: isAudio,
+                          ),
               ),
               const SizedBox(height: 18),
               Row(
@@ -1027,7 +1031,9 @@ class _LiveTab extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 22),
-              if (isThis && state == BmPlaybackState.loading)
+              if (ytId != null)
+                const SizedBox.shrink()
+              else if (isThis && state == BmPlaybackState.loading)
                 const CircularProgressIndicator()
               else if (isThis && state == BmPlaybackState.error)
                 Column(
@@ -2362,3 +2368,101 @@ Widget _plFallback(Color accent) => Container(
       ),
       child: const Icon(Icons.queue_music_rounded, color: Colors.white70, size: 44),
     );
+
+// -----------------------------------------------------------------------------
+// LIVE YOUTUBE : extraction de l'ID + lecteur iframe
+// -----------------------------------------------------------------------------
+
+/// Retourne l'ID vidéo si l'URL est un lien YouTube (youtu.be, /live/, /embed/,
+/// watch?v=, /shorts/), sinon null.
+String? _youtubeIdFrom(String? raw) {
+  if (raw == null) return null;
+  final s = raw.trim();
+  if (s.isEmpty) return null;
+  final m = RegExp(
+    r'(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:embed/|live/|shorts/|v/|watch\?(?:.*&)?v=))([A-Za-z0-9_-]{11})',
+  ).firstMatch(s);
+  return m?.group(1);
+}
+
+/// Cherche un lien YouTube dans les champs possibles du live.
+/// Si ton champ a un autre nom, ajoute-le dans la liste.
+String? _ytIdOf(Map live) {
+  for (final k in const [
+    'stream_url',
+    'url',
+    'hls_url',
+    'embed_url',
+    'source_url',
+    'link',
+    'youtube_url',
+  ]) {
+    final id = _youtubeIdFrom(live[k]?.toString());
+    if (id != null) return id;
+  }
+  return null;
+}
+
+class _YoutubeStage extends StatefulWidget {
+  final String videoId;
+  const _YoutubeStage({super.key, required this.videoId});
+
+  @override
+  State<_YoutubeStage> createState() => _YoutubeStageState();
+}
+
+class _YoutubeStageState extends State<_YoutubeStage> {
+  late final YoutubePlayerController _yt;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // Coupe le lecteur natif pour éviter deux sons en même temps.
+    // Différé : on ne modifie pas un état GetX pendant la construction.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = Get.find<BlowMusicController>();
+      if (c.isPlaying.value) c.togglePlayPause();
+    });
+
+    _yt = YoutubePlayerController.fromVideoId(
+      videoId: widget.videoId,
+      autoPlay: true,
+      params: const YoutubePlayerParams(
+        showFullscreenButton: true,
+        showControls: true,
+        playsInline: true,
+        strictRelatedVideos: true,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _yt.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(.35),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: YoutubePlayer(
+          controller: _yt,
+          aspectRatio: 16 / 9,
+        ),
+      ),
+    );
+  }
+}
