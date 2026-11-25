@@ -188,6 +188,16 @@ class YouwiiinController extends GetxController {
     loadLeaderboard();
   }
 
+  /// Fiche studio (nom, signature, description, labels, jeux).
+  Future<Map<String, dynamic>?> studioProfile(String id) async {
+    try {
+      final res = await RequestService().get('/gamez/studios/$id');
+      return Map<String, dynamic>.from(res.data?['data'] ?? {});
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>?> gameStats(GzGame g) async {
     try {
       final res = await RequestService().get('/gamez/games/${g.id}/stats');

@@ -102,6 +102,10 @@ class GzGame {
   final int demoTotal;
   final String? developerName;
 
+  /// Studio éditeur (ex. `vryko`) et son nom affiché (fiche studio).
+  final String? studioId;
+  final String? studioName;
+
   GzGame.fromJson(Map<String, dynamic> j)
     : id = gzInt(j['id']),
       name = j['name']?.toString() ?? '',
@@ -131,6 +135,8 @@ class GzGame {
       demoLeft = gzInt(j['demo_left']),
       demoTotal = gzInt(j['demo_total']),
       developerName = j['developer_name']?.toString(),
+      studioId = j['studio'] is Map ? (j['studio'] as Map)['id']?.toString() : null,
+      studioName = j['studio'] is Map ? (j['studio'] as Map)['name']?.toString() : null,
       mpSettings = j['mp_settings'] is List
           ? (j['mp_settings'] as List).map(GzSetting.tryParse).whereType<GzSetting>().toList()
           : const <GzSetting>[];

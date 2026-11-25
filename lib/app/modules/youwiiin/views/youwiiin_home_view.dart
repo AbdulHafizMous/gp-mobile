@@ -10,6 +10,7 @@
 
 import 'package:grand_public_v2/app/components/ad_native_card.dart';
 import '../widgets/youwiiin_premium_sheet.dart';
+import 'youwiiin_studio_view.dart';
 import 'youwiiin_tournaments_view.dart';
 import 'youwiiin_wallet_view.dart';
 import 'dart:async';
@@ -1642,6 +1643,17 @@ void _showGameSheet(BuildContext context, GzGame g) {
                             fontWeight: FontWeight.w900,
                           ),
                         ),
+                        if (g.studioId != null)
+                          GestureDetector(
+                            onTap: () => Get.to(() => YouwiiinStudioView(studioId: g.studioId!, fallbackName: g.studioName)),
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 3),
+                              child: Text(
+                                'Un jeu ${g.studioName ?? g.studioId}  ›',
+                                style: TextStyle(color: fg.withOpacity(.75), fontSize: 12.5, fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                          ),
                         if ((g.description ?? '').isNotEmpty)
                           Text(
                             g.description!,

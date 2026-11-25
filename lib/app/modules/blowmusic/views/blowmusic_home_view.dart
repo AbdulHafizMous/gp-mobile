@@ -24,6 +24,12 @@ import 'bm_player_page.dart';
 import 'bm_playlist_page.dart';
 import 'bm_shows_tab.dart';
 
+/// Orientations autorisées dans l'app hors plein écran (adapte si besoin).
+const List<DeviceOrientation> _kAppOrientations = [
+  DeviceOrientation.portraitUp,
+  DeviceOrientation.portraitDown,
+];
+
 class BlowMusicHomeView extends GetView<BlowMusicController> {
   const BlowMusicHomeView({super.key});
 
@@ -133,28 +139,35 @@ class BlowMusicHomeView extends GetView<BlowMusicController> {
           ),
         ),
       ),
-      body: ModuleOverlayHost(child: Column(children: [
-        const ProfileCompletionBanner(module: 'blowmusic'),
-        const AdBannerWidget(screen: 'blowmusic'),
-        Expanded(child: Obx(() {
-        if (controller.isLoading.value)
-          return const Center(child: CircularProgressIndicator());
-        switch (controller.currentTab.value) {
-          case 1:
-            return _LiveTab(accent: accent, fg: fg);
-          case 2:
-            return BmShowsTab(accent: accent, fg: fg);
-          case 3:
-            return _LibraryTab(accent: accent, fg: fg);
-          case 4:
-            return _PlaylistsTab(fg: fg);
-          case kBmFavoritesTab:
-            return _FavoritesTab(accent: accent, fg: fg);
-          default:
-            return _HomeTab(accent: accent, fg: fg);
-        }
-      })),
-      ])),
+      body: ModuleOverlayHost(
+        child: Column(
+          children: [
+            const ProfileCompletionBanner(module: 'blowmusic'),
+            const AdBannerWidget(screen: 'blowmusic'),
+            Expanded(
+              child: Obx(() {
+                if (controller.isLoading.value) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                switch (controller.currentTab.value) {
+                  case 1:
+                    return _LiveTab(accent: accent, fg: fg);
+                  case 2:
+                    return BmShowsTab(accent: accent, fg: fg);
+                  case 3:
+                    return _LibraryTab(accent: accent, fg: fg);
+                  case 4:
+                    return _PlaylistsTab(fg: fg);
+                  case kBmFavoritesTab:
+                    return _FavoritesTab(accent: accent, fg: fg);
+                  default:
+                    return _HomeTab(accent: accent, fg: fg);
+                }
+              }),
+            ),
+          ],
+        ),
+      ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -662,7 +675,13 @@ class _HomeTab extends StatelessWidget {
                   accent: accent,
                   children: [
                     for (final t in list)
-                      _TrackTile(track: t, accent: accent, fg: fg, queue: list, label: 'Vidéos'),
+                      _TrackTile(
+                        track: t,
+                        accent: accent,
+                        fg: fg,
+                        queue: list,
+                        label: 'Vidéos',
+                      ),
                   ],
                 ),
                 const SizedBox(height: 22),
@@ -921,14 +940,14 @@ class _LiveTab extends StatelessWidget {
                 child: ytId != null
                     ? _YoutubeStage(key: ValueKey('yt$ytId'), videoId: ytId)
                     : showVideo
-                        ? _VideoStage(key: const ValueKey('v'), ctrl: ctrl, v: v)
-                        : _AudioStage(
-                            key: ValueKey('a${live['id']}'),
-                            accent: accent,
-                            playing: playing,
-                            radio: isRadio,
-                            audio: isAudio,
-                          ),
+                    ? _VideoStage(key: const ValueKey('v'), ctrl: ctrl, v: v)
+                    : _AudioStage(
+                        key: ValueKey('a${live['id']}'),
+                        accent: accent,
+                        playing: playing,
+                        radio: isRadio,
+                        audio: isAudio,
+                      ),
               ),
               const SizedBox(height: 18),
               Row(
@@ -976,13 +995,37 @@ class _LiveTab extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: Colors.amber.shade700, borderRadius: BorderRadius.circular(12)),
-                    child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(live['has_access'] == true ? Icons.lock_open_rounded : Icons.confirmation_number_rounded, size: 14, color: Colors.white),
-                      const SizedBox(width: 5),
-                      Text(live['has_access'] == true ? 'Ticket actif' : 'Direct payant · ${live['price']} F', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
-                    ]),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.amber.shade700,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          live['has_access'] == true
+                              ? Icons.lock_open_rounded
+                              : Icons.confirmation_number_rounded,
+                          size: 14,
+                          color: Colors.white,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          live['has_access'] == true
+                              ? 'Ticket actif'
+                              : 'Direct payant · ${live['price']} F',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               Text(
@@ -1457,7 +1500,9 @@ class _LibraryTabState extends State<_LibraryTab> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-          child: Obx(() => Row(children: [
+          child: Obx(
+            () => Row(
+              children: [
                 for (final e in const [
                   ('all', 'Tout', Icons.library_music_rounded),
                   ('audio', 'Audio', Icons.music_note_rounded),
@@ -1466,20 +1511,30 @@ class _LibraryTabState extends State<_LibraryTab> {
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: ChoiceChip(
-                      avatar: Icon(e.$3, size: 16, color: ctrl.libType.value == e.$1 ? Colors.white : fg.withOpacity(.6)),
+                      avatar: Icon(
+                        e.$3,
+                        size: 16,
+                        color: ctrl.libType.value == e.$1
+                            ? Colors.white
+                            : fg.withOpacity(.6),
+                      ),
                       label: Text(e.$2),
                       selected: ctrl.libType.value == e.$1,
                       showCheckmark: false,
                       selectedColor: accent,
                       labelStyle: TextStyle(
-                        color: ctrl.libType.value == e.$1 ? Colors.white : fg.withOpacity(.75),
+                        color: ctrl.libType.value == e.$1
+                            ? Colors.white
+                            : fg.withOpacity(.75),
                         fontWeight: FontWeight.w700,
                         fontSize: 12.5,
                       ),
                       onSelected: (_) => ctrl.setLibType(e.$1),
                     ),
                   ),
-              ])),
+              ],
+            ),
+          ),
         ),
         Expanded(
           child: Obx(() {
@@ -1748,7 +1803,11 @@ class _PlaylistsTab extends StatelessWidget {
                 fg: fg,
               ),
               const SizedBox(height: 10),
-              _PlaylistsRow(playlists: ctrl.suggestedPlaylists.toList(), accent: accent, fg: fg),
+              _PlaylistsRow(
+                playlists: ctrl.suggestedPlaylists.toList(),
+                accent: accent,
+                fg: fg,
+              ),
               const SizedBox(height: 18),
             ],
             if (ctrl.favoritePlaylists.isNotEmpty) ...[
@@ -1760,7 +1819,11 @@ class _PlaylistsTab extends StatelessWidget {
                 fg: fg,
               ),
               const SizedBox(height: 10),
-              _PlaylistsRow(playlists: ctrl.favoritePlaylists.toList(), accent: accent, fg: fg),
+              _PlaylistsRow(
+                playlists: ctrl.favoritePlaylists.toList(),
+                accent: accent,
+                fg: fg,
+              ),
               const SizedBox(height: 18),
             ],
             _SectionHeader(
@@ -1826,8 +1889,9 @@ class _PlaylistsTab extends StatelessWidget {
                           context,
                           'Supprimer la playlist ?',
                           '« ${p.name} » sera définitivement supprimée.',
-                        ))
+                        )) {
                           ctrl.deletePlaylist(p);
+                        }
                       }
                     },
                     itemBuilder: (_) => const [
@@ -2054,10 +2118,17 @@ class _TrackTile extends StatelessWidget {
                             left: 3,
                             bottom: 3,
                             child: DecoratedBox(
-                              decoration: BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                              decoration: BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
                               child: Padding(
                                 padding: EdgeInsets.all(3),
-                                child: Icon(Icons.play_arrow_rounded, color: Colors.white, size: 13),
+                                child: Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: Colors.white,
+                                  size: 13,
+                                ),
                               ),
                             ),
                           ),
@@ -2289,14 +2360,17 @@ class _MiniPlayer extends StatelessWidget {
   }
 }
 
-
 // -----------------------------------------------------------------------------
 // PLAYLISTS : carrousel horizontal de cartes (pochette + cœur favori).
 // -----------------------------------------------------------------------------
 class _PlaylistsRow extends StatelessWidget {
   final List<BmPlaylistInfo> playlists;
   final Color accent, fg;
-  const _PlaylistsRow({required this.playlists, required this.accent, required this.fg});
+  const _PlaylistsRow({
+    required this.playlists,
+    required this.accent,
+    required this.fg,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -2313,47 +2387,73 @@ class _PlaylistsRow extends StatelessWidget {
             onTap: () => bmOpenPlaylist(p),
             child: SizedBox(
               width: 140,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Stack(children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: SizedBox(
-                      width: 140,
-                      height: 140,
-                      child: (p.coverUrl != null && p.coverUrl!.isNotEmpty)
-                          ? Image.network(
-                              p.coverUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, __, ___) => _plFallback(accent),
-                            )
-                          : _plFallback(accent),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Stack(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: SizedBox(
+                          width: 140,
+                          height: 140,
+                          child: (p.coverUrl != null && p.coverUrl!.isNotEmpty)
+                              ? Image.network(
+                                  p.coverUrl!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, __, ___) =>
+                                      _plFallback(accent),
+                                )
+                              : _plFallback(accent),
+                        ),
+                      ),
+                      Positioned(
+                        right: 6,
+                        top: 6,
+                        child: Obx(() {
+                          // se redessine quand les favoris changent
+                          ctrl.favoritePlaylists.length;
+                          ctrl.suggestedPlaylists.length;
+                          return InkWell(
+                            onTap: () => ctrl.toggleFavoritePlaylist(p),
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: const BoxDecoration(
+                                color: Colors.black45,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(
+                                p.isFavorite
+                                    ? Icons.favorite_rounded
+                                    : Icons.favorite_border_rounded,
+                                size: 18,
+                                color: p.isFavorite
+                                    ? const Color(0xFFFB7185)
+                                    : Colors.white,
+                              ),
+                            ),
+                          );
+                        }),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    p.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
                     ),
                   ),
-                  Positioned(
-                    right: 6,
-                    top: 6,
-                    child: Obx(() {
-                      ctrl.favoritePlaylists.length; // se redessine quand les favoris changent
-                      ctrl.suggestedPlaylists.length;
-                      return InkWell(
-                        onTap: () => ctrl.toggleFavoritePlaylist(p),
-                        child: Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(color: Colors.black45, shape: BoxShape.circle),
-                          child: Icon(
-                            p.isFavorite ? Icons.favorite_rounded : Icons.favorite_border_rounded,
-                            size: 18,
-                            color: p.isFavorite ? const Color(0xFFFB7185) : Colors.white,
-                          ),
-                        ),
-                      );
-                    }),
+                  Text(
+                    '${p.count} titre${p.count > 1 ? 's' : ''}',
+                    style: TextStyle(color: fg.withOpacity(.5), fontSize: 11.5),
                   ),
-                ]),
-                const SizedBox(height: 6),
-                Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontWeight: FontWeight.w800, fontSize: 13.5)),
-                Text('${p.count} titre${p.count > 1 ? 's' : ''}', style: TextStyle(color: fg.withOpacity(.5), fontSize: 11.5)),
-              ]),
+                ],
+              ),
             ),
           );
         },
@@ -2363,14 +2463,14 @@ class _PlaylistsRow extends StatelessWidget {
 }
 
 Widget _plFallback(Color accent) => Container(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(colors: [accent, const Color(0xFF7C3AED)]),
-      ),
-      child: const Icon(Icons.queue_music_rounded, color: Colors.white70, size: 44),
-    );
+  decoration: BoxDecoration(
+    gradient: LinearGradient(colors: [accent, const Color(0xFF7C3AED)]),
+  ),
+  child: const Icon(Icons.queue_music_rounded, color: Colors.white70, size: 44),
+);
 
 // -----------------------------------------------------------------------------
-// LIVE YOUTUBE : extraction de l'ID + lecteur iframe
+// LIVE YOUTUBE : extraction de l'ID + lecteur iframe "propre"
 // -----------------------------------------------------------------------------
 
 /// Retourne l'ID vidéo si l'URL est un lien YouTube (youtu.be, /live/, /embed/,
@@ -2403,6 +2503,8 @@ String? _ytIdOf(Map live) {
   return null;
 }
 
+/// Scène YouTube (portrait) : lecteur sans contrôles natifs, avec nos propres
+/// boutons. Le plein écran ouvre une page dédiée forcée en paysage.
 class _YoutubeStage extends StatefulWidget {
   final String videoId;
   const _YoutubeStage({super.key, required this.videoId});
@@ -2413,6 +2515,7 @@ class _YoutubeStage extends StatefulWidget {
 
 class _YoutubeStageState extends State<_YoutubeStage> {
   late final YoutubePlayerController _yt;
+  bool _full = false;
 
   @override
   void initState() {
@@ -2429,8 +2532,10 @@ class _YoutubeStageState extends State<_YoutubeStage> {
       videoId: widget.videoId,
       autoPlay: true,
       params: const YoutubePlayerParams(
-        showFullscreenButton: true,
-        showControls: true,
+        showControls: false, // plus de barre YouTube / logo / "copier le lien"
+        showFullscreenButton: false, // on gère le plein écran nous-mêmes
+        enableCaption: false,
+        enableKeyboard: false,
         playsInline: true,
         strictRelatedVideos: true,
       ),
@@ -2441,6 +2546,20 @@ class _YoutubeStageState extends State<_YoutubeStage> {
   void dispose() {
     _yt.close();
     super.dispose();
+  }
+
+  Future<void> _openFullscreen() async {
+    setState(() => _full = true);
+    await Navigator.of(context, rootNavigator: true).push(
+      PageRouteBuilder(
+        opaque: true,
+        transitionDuration: const Duration(milliseconds: 200),
+        pageBuilder: (_, __, ___) => _YoutubeFullscreenPage(controller: _yt),
+        transitionsBuilder: (_, a, __, child) =>
+            FadeTransition(opacity: a, child: child),
+      ),
+    );
+    if (mounted) setState(() => _full = false);
   }
 
   @override
@@ -2458,10 +2577,186 @@ class _YoutubeStageState extends State<_YoutubeStage> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(22),
-        child: YoutubePlayer(
-          controller: _yt,
+        child: AspectRatio(
           aspectRatio: 16 / 9,
+          // Un seul YoutubePlayer attaché au controller à la fois.
+          child: _full
+              ? const ColoredBox(color: Colors.black)
+              : _YoutubeView(
+                  controller: _yt,
+                  fullscreen: false,
+                  onToggleFullscreen: _openFullscreen,
+                ),
         ),
+      ),
+    );
+  }
+}
+
+/// Page plein écran : force le paysage + mode immersif, restaure à la sortie.
+class _YoutubeFullscreenPage extends StatefulWidget {
+  final YoutubePlayerController controller;
+  const _YoutubeFullscreenPage({required this.controller});
+
+  @override
+  State<_YoutubeFullscreenPage> createState() => _YoutubeFullscreenPageState();
+}
+
+class _YoutubeFullscreenPageState extends State<_YoutubeFullscreenPage> {
+  @override
+  void initState() {
+    super.initState();
+    SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.landscapeLeft,
+      DeviceOrientation.landscapeRight,
+    ]);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  @override
+  void dispose() {
+    SystemChrome.setPreferredOrientations(_kAppOrientations);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SizedBox.expand(
+        child: Center(
+          child: AspectRatio(
+            aspectRatio: 16 / 9,
+            child: _YoutubeView(
+              controller: widget.controller,
+              fullscreen: true,
+              onToggleFullscreen: () => Navigator.of(context).pop(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Lecteur + calque de protection + contrôles maison.
+///
+/// - Un calque transparent absorbe tous les touchers : impossible de toucher
+///   le logo YouTube, le titre ou "Copier le lien" de l'iframe.
+/// - Tant que la vidéo ne joue pas (chargement, pause), un cache noir masque
+///   tout ce que YouTube affiche par-dessus (titre, logo, "Regarder sur YouTube").
+class _YoutubeView extends StatelessWidget {
+  final YoutubePlayerController controller;
+  final bool fullscreen;
+  final VoidCallback onToggleFullscreen;
+  const _YoutubeView({
+    required this.controller,
+    required this.fullscreen,
+    required this.onToggleFullscreen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ColoredBox(
+      color: Colors.black,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          YoutubePlayer(controller: controller, aspectRatio: 16 / 9),
+          YoutubeValueBuilder(
+            controller: controller,
+            builder: (context, value) {
+              final st = value.playerState;
+              final playing = st == PlayerState.playing;
+              final paused =
+                  st == PlayerState.paused || st == PlayerState.ended;
+
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  // Cache noir quand la vidéo ne joue pas.
+                  IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: playing ? 0 : 1,
+                      duration: const Duration(milliseconds: 250),
+                      child: const ColoredBox(color: Colors.black),
+                    ),
+                  ),
+                  // Calque anti-touch (bloque l'iframe) : tap = lecture/pause.
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () =>
+                        playing ? controller.pauseVideo() : controller.playVideo(),
+                  ),
+                  // Icône centrale : play si en pause, loader sinon.
+                  if (!playing)
+                    IgnorePointer(
+                      child: Center(
+                        child: paused
+                            ? const Icon(
+                                Icons.play_circle_fill_rounded,
+                                color: Colors.white,
+                                size: 64,
+                              )
+                            : const SizedBox(
+                                width: 36,
+                                height: 36,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 3,
+                                  color: Colors.white,
+                                ),
+                              ),
+                      ),
+                    ),
+                  // Barre de contrôles maison (couvre aussi le coin du logo).
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.bottomCenter,
+                          end: Alignment.topCenter,
+                          colors: [Color(0xCC000000), Colors.transparent],
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            icon: Icon(
+                              playing
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                            onPressed: () => playing
+                                ? controller.pauseVideo()
+                                : controller.playVideo(),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            icon: Icon(
+                              fullscreen
+                                  ? Icons.fullscreen_exit_rounded
+                                  : Icons.fullscreen_rounded,
+                              color: Colors.white,
+                              size: 30,
+                            ),
+                            onPressed: onToggleFullscreen,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
