@@ -38,6 +38,22 @@
           }
         },
         {
+          "client_id": "530288780124-qrj1ofklit1c79665j79hak5j1054gnc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.maxafrica.gpbenin",
+            "certificate_hash": "8a299891835996a6436d032cd3d3d227418e8aaf"
+          }
+        },
+        {
+          "client_id": "530288780124-tqjas5r74gi37qg45idhvek38dvq6glm.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.maxafrica.gpbenin",
+            "certificate_hash": "3a761c33cb11d8d05b7ca2e15c14088d48a88ea2"
+          }
+        },
+        {
           "client_id": "530288780124-v2m5pomu1iih003inicssigo0eqhrlup.apps.googleusercontent.com",
           "client_type": 3
         }

@@ -32,6 +32,7 @@ const FEEX_SHOP_ID = "68499e0e4e10d69c0dbfd22d";
 // un compte. À remplacer par la vraie clé Moneroo (tableau de bord Moneroo).
 const MONEROO_API_KEY = "90366b50372111f189b307c79e518cc5";
 
+
 // ══════════════════════════════════════════════════════════════════════════
 // PAYWALL : paiement natif in-app vs redirection web
 // true  -> paiement externalisé (redirection vers grandpublic.bj)
