@@ -30,7 +30,7 @@ const FEEX_SHOP_ID = "68499e0e4e10d69c0dbfd22d";
 // (voir MONEROO_SECRET_KEY / PaymentService côté backend) avant d'activer
 // quoi que ce soit — cette clé ne permet donc pas, à elle seule, de créditer
 // un compte. À remplacer par la vraie clé Moneroo (tableau de bord Moneroo).
-const MONEROO_API_KEY = "90366b50372111f189b307c79e518cc5";
+
 
 
 // ══════════════════════════════════════════════════════════════════════════
