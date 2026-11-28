@@ -369,7 +369,16 @@ class _BmTvViewState extends State<BmTvView> with WidgetsBindingObserver {
       );
     }
     if (d['enabled'] == false) {
-      return _message(icon: Icons.tv_off_rounded, text: 'Blow TV est en pause pour le moment.');
+      return _message(
+        icon: Icons.tv_off_rounded,
+        text: 'Aucun direct pour le moment. La chaîne Blow TV 24h/24 n\'est pas encore activée.',
+      );
+    }
+    if (d['item'] is! Map && d['live_window'] is! Map) {
+      return _message(
+        icon: Icons.video_library_outlined,
+        text: 'Blow TV est activée mais aucune vidéo n\'est programmée pour le moment. Revenez bientôt.',
+      );
     }
 
     final item = d['item'] is Map ? Map<String, dynamic>.from(d['item'] as Map) : null;
@@ -535,7 +544,7 @@ class _BmTvViewState extends State<BmTvView> with WidgetsBindingObserver {
               Container(
                 color: Colors.black,
                 child: ready
-                    ? VideoPlayer(c)
+                    ? VideoPlayer(c!)
                     : Center(
                         child: _playError != null
                             ? Padding(
@@ -918,4 +927,111 @@ class _ScheduleSheetState extends State<_ScheduleSheet> {
       ),
     );
   }
+}
+
+
+/// Carte « Blow TV en ce moment » pour l'onglet Accueil : montre ce qui passe sur la chaîne 24h/24
+/// et ouvre l'onglet Direct d'un appui. Invisible si la chaîne est désactivée ou vide.
+class BmTvHomeCard extends StatefulWidget {
+  final Color accent;
+  final Color fg;
+  const BmTvHomeCard({super.key, required this.accent, required this.fg});
+
+  @override
+  State<BmTvHomeCard> createState() => _BmTvHomeCardState();
+}
+
+class _BmTvHomeCardState extends State<BmTvHomeCard> {
+  Map<String, dynamic>? _d;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _t = Timer.periodic(const Duration(seconds: 60), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final res = await RequestService().get('/blowmusic/tv/now');
+      final raw = res.data?['data'];
+      if (!mounted) return;
+      setState(() => _d = raw is Map ? Map<String, dynamic>.from(raw) : null);
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = _d;
+    if (d == null || d['enabled'] != true) return const SizedBox.shrink();
+    final item = d['item'] is Map ? Map<String, dynamic>.from(d['item'] as Map) : null;
+    final liveWin = d['live_window'] is Map ? Map<String, dynamic>.from(d['live_window'] as Map) : null;
+    if (item == null && liveWin == null) return const SizedBox.shrink();
+
+    final accent = widget.accent;
+    final title = liveWin != null ? (liveWin['title'] ?? 'Direct').toString() : (item!['title'] ?? '').toString();
+    final thumb = item?['thumbnail']?.toString();
+    final channel = (d['title'] ?? 'Blow TV').toString();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => Get.find<BlowMusicController>().changeTab(1),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            gradient: LinearGradient(colors: [accent.withOpacity(.95), Color.lerp(accent, const Color(0xFF7C3AED), .6)!]),
+          ),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 96,
+                  height: 54,
+                  child: (thumb != null && thumb.isNotEmpty)
+                      ? Image.network(thumb, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _ph())
+                      : _ph(),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${channel.toUpperCase()}  ·  ${liveWin != null ? 'EN DIRECT' : 'EN CONTINU'}',
+                      style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: .6),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 14.5, fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 34),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _ph() => Container(
+        color: Colors.black26,
+        child: const Icon(Icons.live_tv_rounded, color: Colors.white70),
+      );
 }

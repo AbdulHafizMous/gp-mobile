@@ -35,8 +35,8 @@ android {
         applicationId = "com.maxafrica.gpbenin"
         minSdk = 26 // requis par jitsi_meet_flutter_sdk (appels messagerie)
         targetSdk = flutter.targetSdkVersion
-        versionCode = 21
-        versionName = "21"
+        versionCode = 22
+        versionName = "22"
     }
 
     signingConfigs {
